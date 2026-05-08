@@ -1,0 +1,57 @@
+Explicação dos ficheiros do projeto
+
+1. main.py
+- Ponto de entrada do programa.
+- Importa tudo de controller.py.
+- Se o ficheiro é executado diretamente, chama main().
+- main() cria um SimuladorController e inicia a execução com simulador.executar().
+
+2. controller.py
+- Contém a classe SimuladorController, responsável pela lógica principal do simulador.
+- No __init__:
+  - Carrega o mapa a partir de mapa.txt usando a classe Mapa de modelo.py.
+  - Define o tamanho das células no ecrã (150 pixels).
+  - Calcula a largura e a altura da janela com base no número de colunas e linhas do mapa.
+  - Inicializa a view CidadeView para desenhar o mapa.
+  - Define a posição inicial do robô em [0, 0].
+- processar_movimento(dx, dy):
+  - Calcula a nova posição do robô.
+  - Verifica se está dentro dos limites do mapa.
+  - Só permite o movimento se a célula destino for estrada (0).
+  - Atualiza a posição do robô e mostra os dados dos sensores no terminal.
+- executar():
+  - Inicializa o pygame.
+  - Entra num loop de evento contínuo.
+  - Processa o fechamento da janela e as teclas de seta para mover o robô.
+  - Atualiza a visualização e mantém o programa a 30 FPS.
+
+3. modelo.py
+- Define a classe Mapa.
+- No __init__:
+  - Lê o ficheiro de mapa e cria a matriz grid.
+  - Calcula o número de linhas e colunas do mapa.
+- carregar_mapa(filename):
+  - Lê o ficheiro de texto linha a linha.
+  - Converte cada linha em uma lista de inteiros.
+  - Retorna a matriz que representa o mapa.
+- get_sensor_data(x, y):
+  - Retorna os valores das células adjacentes ao robô nas direções N, S, E, O.
+  - Se estiver no limite do mapa, considera o valor como 1 (obstáculo).
+
+4. view.py
+- Define a classe CidadeView, responsável por desenhar o mapa e o robô.
+- No __init__:
+  - Inicializa o pygame e cria a janela de visualização.
+  - Tenta carregar imagens (estrada.png, parede.png, carro.png, fundo.png).
+  - Se as imagens não existirem, usa cores simples para desenhar o mapa.
+- atualizar(matriz, pos_robo):
+  - Desenha o fundo.
+  - Percorre a matriz do mapa e desenha cada célula como estrada ou parede.
+  - Desenha o robô na posição atual.
+  - Atualiza a janela com pygame.display.flip().
+
+5. mapa.txt
+- Contém o layout do mapa em formato de texto.
+- Cada linha representa uma fila do grid.
+- Cada número é 0 (estrada) ou 1 (obstáculo).
+- O mapa é lido por modelo.py para construir a matriz usada no simulador.
