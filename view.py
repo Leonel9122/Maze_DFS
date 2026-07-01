@@ -374,35 +374,6 @@ class CidadeView:
         # 5. Carro-Agente
         self._desenhar_carro(m + agent[0]*cs, m + agent[1]*cs)
 
-        # 6. Painel de Métricas (Stats Overlay) no canto superior esquerdo
-        if stats:
-            card_x = m + 10
-            card_y = m + 10
-            card_w = 210
-            card_h = 100
-            
-            # Painel com transparência
-            stats_bg = pg.Surface((card_w, card_h), pg.SRCALPHA)
-            pg.draw.rect(stats_bg, (24, 25, 30, 220), (0, 0, card_w, card_h), border_radius=8)
-            pg.draw.rect(stats_bg, COR_OBSTACULO, (0, 0, card_w, card_h), 1, border_radius=8)
-            self.ecra.blit(stats_bg, (card_x, card_y))
-            
-            # Cabeçalho
-            t_header = self._fonte_mapa.render("METRICAS DE RESOLUCAO", True, COR_META)
-            self.ecra.blit(t_header, (card_x + 10, card_y + 8))
-            
-            t_visited = self._fonte_hud.render(f"Nos Visitados: {stats.get('nodes_visited', 0)}", True, COR_TITULO_TXT)
-            self.ecra.blit(t_visited, (card_x + 10, card_y + 26))
-            
-            t_path = self._fonte_hud.render(f"Caminho Final: {stats.get('path_length', 0)}", True, COR_TITULO_TXT)
-            self.ecra.blit(t_path, (card_x + 10, card_y + 44))
-            
-            t_back = self._fonte_hud.render(f"Backtracks:    {stats.get('backtracks', 0)}", True, (244, 63, 94))
-            self.ecra.blit(t_back, (card_x + 10, card_y + 62))
-            
-            t_time = self._fonte_hud.render(f"Tempo Exec:    {stats.get('exec_time', 0.0):.2f} ms", True, (6, 182, 212))
-            self.ecra.blit(t_time, (card_x + 10, card_y + 80))
-
         # 7. HUD inferior (cobre o grid e a largura da barra lateral)
         fy = lab.rows * cs + m * 2
         total_w = self.largura + m * 2 + SIDEBAR_W
@@ -415,11 +386,11 @@ class CidadeView:
         self.ecra.blit(txt, (46, fy + 22))
 
         # 8. Barra Lateral
-        self._desenhar_sidebar(historico, historico_index, algoritmo_atual, resolucao_atual, speed_level)
+        self._desenhar_sidebar(historico, historico_index, algoritmo_atual, resolucao_atual, speed_level, stats)
 
         pg.display.flip()
 
-    def _desenhar_sidebar(self, historico, historico_index, algoritmo_atual, resolucao_atual, speed_level="Normal"):
+    def _desenhar_sidebar(self, historico, historico_index, algoritmo_atual, resolucao_atual, speed_level="Normal", stats=None):
         """Renderiza o painel lateral com algoritmos de geracao, resolucao, velocidade e historico de mapas."""
         sidebar_x = self.largura + self.m * 2
         sidebar_h = self.altura + self.m * 2
@@ -429,45 +400,29 @@ class CidadeView:
         # Linha vertical divisória
         pg.draw.line(self.ecra, COR_OBSTACULO, (sidebar_x, 0), (sidebar_x, sidebar_h), 2)
         
-        # ── 1. SECÇÃO: ALGORITMOS GERAÇÃO ───────────────────────────────────
-        titulo_algo = self._fonte.render("ALGORITMOS GERAÇÃO", True, COR_RODAPE_TXT)
+        # ── 1. SECÇÃO: ALGORITMO GERAÇÃO ───────────────────────────────────
+        titulo_algo = self._fonte.render("ALGORITMO GERAÇÃO", True, COR_RODAPE_TXT)
         self.ecra.blit(titulo_algo, (sidebar_x + 15, 10))
         
-        algoritmos = ["DFS", "Prim", "Kruskal", "Eller", "Div. Recursiva"]
-        y_start_algo = 35
-        item_h_algo = 20
-        spacing_algo = 25
-        
-        for i, algo in enumerate(algoritmos):
-            by = y_start_algo + i * spacing_algo
-            bx = sidebar_x + 15
-            bw = SIDEBAR_W - 30
-            
-            is_active = (algo == algoritmo_atual)
-            
-            if is_active:
-                btn_color = (6, 182, 212)     # Cyan vibrante
-                text_color = (15, 16, 20)      # Texto escuro para contraste
-            else:
-                btn_color = (30, 41, 59)      # Slate-800
-                text_color = COR_TITULO_TXT
-            
-            btn_rect = pg.Rect(bx, by, bw, item_h_algo)
-            pg.draw.rect(self.ecra, btn_color, btn_rect, border_radius=4)
-            pg.draw.rect(self.ecra, (51, 65, 85), btn_rect, 1, border_radius=4)
-            
-            lbl = self._fonte_hud.render(algo, True, text_color)
-            self.ecra.blit(lbl, (bx + 12, by + 2))
+        # Desenha apenas o algoritmo ativo destacado
+        bx = sidebar_x + 15
+        by = 35
+        bw = SIDEBAR_W - 30
+        btn_rect = pg.Rect(bx, by, bw, 20)
+        pg.draw.rect(self.ecra, (6, 182, 212), btn_rect, border_radius=4)
+        pg.draw.rect(self.ecra, (51, 65, 85), btn_rect, 1, border_radius=4)
+        lbl = self._fonte_hud.render(algoritmo_atual, True, (15, 16, 20))
+        self.ecra.blit(lbl, (bx + 12, by + 2))
 
         # Divisor horizontal
-        pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, 165), (sidebar_x + SIDEBAR_W - 15, 165), 1)
+        pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, 70), (sidebar_x + SIDEBAR_W - 15, 70), 1)
 
         # ── 2. SECÇÃO: ALGORITMOS RESOLUÇÃO ──────────────────────────────────
         titulo_res = self._fonte.render("ALGORITMOS RESOLUÇÃO", True, COR_RODAPE_TXT)
-        self.ecra.blit(titulo_res, (sidebar_x + 15, 175))
+        self.ecra.blit(titulo_res, (sidebar_x + 15, 80))
 
         resolucoes = ["BFS", "A*", "Q-Learning"]
-        y_start_res = 200
+        y_start_res = 105
         item_h_res = 20
         spacing_res = 25
 
@@ -493,11 +448,11 @@ class CidadeView:
             self.ecra.blit(lbl, (bx + 12, by + 2))
 
         # Divisor horizontal
-        pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, 280), (sidebar_x + SIDEBAR_W - 15, 280), 1)
+        pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, 190), (sidebar_x + SIDEBAR_W - 15, 190), 1)
 
         # ── 3. SECÇÃO: VELOCIDADE SIMULAÇÃO ──────────────────────────────────
         titulo_vel = self._fonte.render("VELOCIDADE SIMULAÇÃO", True, COR_RODAPE_TXT)
-        self.ecra.blit(titulo_vel, (sidebar_x + 15, 290))
+        self.ecra.blit(titulo_vel, (sidebar_x + 15, 200))
         
         velocidades = ["Lento", "Normal", "Rapido", "Turbo"]
         bx_start_vel = sidebar_x + 12
@@ -506,7 +461,7 @@ class CidadeView:
         
         for i, vel in enumerate(velocidades):
             bx = bx_start_vel + i * 50
-            by = 315
+            by = 225
             
             is_active = (vel == speed_level)
             if is_active:
@@ -524,18 +479,18 @@ class CidadeView:
             self.ecra.blit(lbl, (bx + (bw_vel - lbl.get_width()) // 2, by + 3))
 
         # Divisor horizontal
-        pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, 350), (sidebar_x + SIDEBAR_W - 15, 350), 1)
+        pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, 260), (sidebar_x + SIDEBAR_W - 15, 260), 1)
 
         # ── 4. SECÇÃO: HISTÓRICO MAPAS ──────────────────────────────────────────
         titulo_hist = self._fonte.render("HISTÓRICO MAPAS", True, COR_RODAPE_TXT)
-        self.ecra.blit(titulo_hist, (sidebar_x + 15, 360))
+        self.ecra.blit(titulo_hist, (sidebar_x + 15, 270))
         
-        y_start_hist = 385
+        y_start_hist = 295
         item_h_hist = 22
         spacing_hist = 25
         
-        # Exibe até 7 mapas para caber confortavelmente em 540px de altura
-        for i in range(min(len(historico), 7)):
+        # Exibe até 5 mapas para não sobrepor as métricas
+        for i in range(min(len(historico), 5)):
             by = y_start_hist + i * spacing_hist
             bx = sidebar_x + 15
             bw = SIDEBAR_W - 30
@@ -569,16 +524,48 @@ class CidadeView:
             dot_color = COR_META if is_learned else (100, 116, 139)
             pg.draw.circle(self.ecra, dot_color, (bx + bw - 15, by + item_h_hist // 2), 5)
 
+        # ── 5. SECÇÃO: MÉTRICAS (sempre no canto inferior direito da barra lateral) ──────────────────
+        if stats:
+            card_x = sidebar_x + 15
+            card_w = SIDEBAR_W - 30
+            card_h = 100
+            
+            # Posicionamento dinâmico na base da barra lateral (acima do rodapé)
+            card_y = sidebar_h - card_h - 10
+            
+            # Divisor horizontal antes das métricas
+            pg.draw.line(self.ecra, (30, 41, 59), (sidebar_x + 15, card_y - 10), (sidebar_x + SIDEBAR_W - 15, card_y - 10), 1)
+            
+            stats_bg = pg.Surface((card_w, card_h), pg.SRCALPHA)
+            pg.draw.rect(stats_bg, (24, 25, 30, 220), (0, 0, card_w, card_h), border_radius=8)
+            pg.draw.rect(stats_bg, COR_OBSTACULO, (0, 0, card_w, card_h), 1, border_radius=8)
+            self.ecra.blit(stats_bg, (card_x, card_y))
+            
+            t_header = self._fonte_mapa.render("METRICAS DE RESOLUCAO", True, COR_META)
+            self.ecra.blit(t_header, (card_x + 10, card_y + 8))
+            
+            t_visited = self._fonte_hud.render(f"Nos Visitados: {stats.get('nodes_visited', 0)}", True, COR_TITULO_TXT)
+            self.ecra.blit(t_visited, (card_x + 10, card_y + 26))
+            
+            t_path = self._fonte_hud.render(f"Caminho Final: {stats.get('path_length', 0)}", True, COR_TITULO_TXT)
+            self.ecra.blit(t_path, (card_x + 10, card_y + 44))
+            
+            t_back = self._fonte_hud.render(f"Backtracks:    {stats.get('backtracks', 0)}", True, (244, 63, 94))
+            self.ecra.blit(t_back, (card_x + 10, card_y + 62))
+            
+            t_time = self._fonte_hud.render(f"Tempo Exec:    {stats.get('exec_time', 0.0):.2f} ms", True, (6, 182, 212))
+            self.ecra.blit(t_time, (card_x + 10, card_y + 80))
+
     def obter_index_clicado(self, pos, total_itens):
-        """Verifica qual elemento (algoritmo, resolucao, velocidade ou mapa) da sidebar foi clicado."""
+        """Verifica qual elemento (resolucao, velocidade ou mapa) da sidebar foi clicado."""
         mx, my = pos
         sidebar_x = self.largura + self.m * 2
         
         if mx < sidebar_x:
             return None
-
-        # 2. Clique nos Algoritmos de Resolução (Y de 200 a 275)
-        y_start_res = 200
+        
+        # 2. Clique nos Algoritmos de Resolução (Y de 105 a 180)
+        y_start_res = 105
         item_h_res = 20
         spacing_res = 25
         resolucoes = ["BFS", "A*", "Q-Learning"]
@@ -590,8 +577,8 @@ class CidadeView:
             if bx <= mx <= bx + bw and by <= my <= by + item_h_res:
                 return ("resolucao", res)
                 
-        # 3. Clique nas Velocidades (Y de 315 a 337)
-        if 315 <= my <= 337:
+        # 3. Clique nas Velocidades (Y de 225 a 247)
+        if 225 <= my <= 247:
             velocidades = ["Lento", "Normal", "Rapido", "Turbo"]
             bx_start_vel = sidebar_x + 12
             bw_vel = 45
@@ -600,12 +587,12 @@ class CidadeView:
                 if bx <= mx <= bx + bw_vel:
                     return ("velocidade", vel)
                 
-        # 4. Clique nos Mapas (Y de 385 a 560)
-        y_start_hist = 385
+        # 4. Clique nos Mapas (Y de 295 a 420)
+        y_start_hist = 295
         item_h_hist = 22
         spacing_hist = 25
         
-        for i in range(min(total_itens, 7)):
+        for i in range(min(total_itens, 5)):
             by = y_start_hist + i * spacing_hist
             bx = sidebar_x + 15
             bw = SIDEBAR_W - 30
