@@ -555,7 +555,7 @@ class SimuladorController:
 
                 self.view.desenhar_simulacao(
                     self.lab, self.agent, self.goal, self.path, txt, 
-                    self.historico, self.historico_index, self.algoritmo_do_mapa_atual, self.resolucao_atual,
+                    self.historico, self.historico_index, self.algoritmo_atual, self.resolucao_atual,
                     explored_nodes=self.explored_nodes,
                     backtrack_nodes=self.backtrack_nodes,
                     active_path=self.active_path,
@@ -587,7 +587,10 @@ class SimuladorController:
                         ret = self.view.obter_index_clicado(pos, len(self.historico))
                         if ret is not None and not self.moving and not self.path_visualizacao:
                             tipo, valor = ret
-                            if tipo == "resolucao":
+                            if tipo == "algo":
+                                self.algoritmo_atual = valor
+                                print(f"\n[ALGORITMO] Selecionado: {self.algoritmo_atual} para o proximo labirinto.")
+                            elif tipo == "resolucao":
                                 self.resolucao_atual = valor
                                 self.path = []
                                 self.explored_nodes = []
